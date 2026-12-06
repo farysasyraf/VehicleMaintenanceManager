@@ -392,6 +392,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .925rem; }
   background: var(--ok-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--ok) 25%, transparent); font-weight: 500;
 }
 .flash.error { background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 30%, transparent); }
+.flash.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 30%, transparent); align-items: flex-start; }
+.btn.is-busy { opacity: .65; pointer-events: none; }
 
 /* ---------- reminder list --------------------------------------------------- */
 .jobs { display: flex; flex-direction: column; gap: 8px; }

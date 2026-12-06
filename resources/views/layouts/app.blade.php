@@ -78,6 +78,27 @@
       @if (session('ok'))
         <div class="flash" role="status"><x-icon name="check" style="width:20px;height:20px;color:var(--ok);flex:none"/>{{ session('ok') }}</div>
       @endif
+      @if ($lower = session('odo_lower'))
+        <div class="flash warn" role="alert">
+          <x-icon name="alert" style="width:20px;height:20px;color:var(--warn);flex:none"/>
+          <div class="stack" style="gap:10px">
+            <div>
+              <strong>{{ number_format($lower['km']) }} km is lower than {{ $lower['name'] }}'s current {{ number_format($lower['current']) }} km.</strong>
+              <div class="small muted">Mileage normally only goes up. If {{ number_format($lower['current']) }} km was a typo, correct it below.</div>
+            </div>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <form method="POST" action="{{ route('vehicles.odometer', $lower['vehicle']) }}">
+                @csrf
+                <input type="hidden" name="odometer" value="{{ $lower['km'] }}">
+                <input type="hidden" name="recorded_on" value="{{ $lower['date'] }}">
+                <input type="hidden" name="correct" value="1">
+                <button class="btn btn-primary btn-sm">Yes, correct it to {{ number_format($lower['km']) }} km</button>
+              </form>
+              <a href="{{ url()->current() }}" class="btn btn-sm btn-ghost">No, keep {{ number_format($lower['current']) }} km</a>
+            </div>
+          </div>
+        </div>
+      @endif
       @if ($errors->any())
         <div class="flash error" role="alert"><x-icon name="alert" style="width:20px;height:20px;color:var(--bad);flex:none"/>
           <div>@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>
