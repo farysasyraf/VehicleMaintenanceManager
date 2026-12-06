@@ -44,6 +44,19 @@
     }
     if (!once.value) once.value = oneTimeToken();
 
+    // Where "back" should go after saving: the page address as the server rendered it.
+    var page = document.querySelector('meta[name="page-url"]');
+    if (page) {
+      var back = form.querySelector('input[name="_back"]');
+      if (!back) {
+        back = document.createElement('input');
+        back.type = 'hidden';
+        back.name = '_back';
+        form.appendChild(back);
+      }
+      back.value = page.content;
+    }
+
     var btn = e.submitter || form.querySelector('button:not([type=button]), [type=submit]');
     if (btn && btn.classList.contains('btn') && !btn.closest('[data-photo-form]')) {
       btn.setAttribute('aria-busy', 'true');

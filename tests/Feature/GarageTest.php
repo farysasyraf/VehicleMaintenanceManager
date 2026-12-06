@@ -366,15 +366,16 @@ class GarageTest extends TestCase
         $vehicle = $user->vehicles()->create(['make' => 'Honda', 'model' => 'City', 'odometer' => 0]);
         $vehicle->recordOdometer(120000, now()->subDays(3)); // typo: meant 12,000
 
-        // Lower reading: nothing changes yet, the user is asked.
+        // A lower number in the normal "new reading" field is refused with a pointer to the fix option.
         $this->actingAs($user)->post(route('vehicles.odometer', $vehicle), ['odometer' => 12500])
-            ->assertSessionHas('odo_lower', fn ($v) => $v['km'] === 12500 && $v['current'] === 120000);
+            ->assertSessionHasErrors(['odometer' => '12,500 km is lower than the current 120,000 km. To fix a typo, open Update mileage and use "Typed the wrong mileage? Fix it".']);
         $this->assertSame(120000, $vehicle->fresh()->odometer);
 
-        $this->actingAs($user)->withSession(['_flash.new' => [], 'odo_lower' => ['vehicle' => $vehicle->id, 'name' => 'City', 'km' => 12500, 'current' => 120000, 'date' => now()->toDateString()]])
-            ->get(route('vehicles.index'))->assertSee('Yes, correct it to 12,500 km');
+        // The dialog has both parts.
+        $this->actingAs($user)->get(route('vehicles.index'))
+            ->assertSee('New odometer reading')->assertSee('Typed the wrong mileage?')->assertSee('Fix mileage');
 
-        // Confirming corrects it and removes the wrong reading.
+        // The typo-fix field sets it directly and removes the wrong reading.
         $this->actingAs($user)->post(route('vehicles.odometer', $vehicle), ['odometer' => 12500, 'correct' => 1])->assertSessionHas('ok');
         $vehicle->refresh();
         $this->assertSame(12500, $vehicle->odometer);
@@ -399,5 +400,28 @@ class GarageTest extends TestCase
         $this->assertStringStartsWith('/attachments/', $att->url);
         $this->actingAs($user)->get($att->url)->assertOk();
         $this->actingAs(User::factory()->create())->get($att->url)->assertNotFound();
+    }
+
+    public function test_back_goes_to_the_page_the_form_was_on_not_the_post_address(): void
+    {
+        // Phone app: after saving, the WebView reports the POST address as the page,
+        // so the next form's Referer is POST-only. "_back" carries the real page.
+        $user = User::factory()->create();
+        $vehicle = $user->vehicles()->create(['make' => 'Honda', 'model' => 'City', 'odometer' => 5000]);
+        $postOnly = route('vehicles.odometer', $vehicle);
+
+        $this->actingAs($user)->withHeader('referer', $postOnly)
+            ->post($postOnly, ['odometer' => 6000, '_back' => '/vehicles/'.$vehicle->id])
+            ->assertRedirect('/vehicles/'.$vehicle->id);
+
+        // Validation errors go back to the real page too.
+        $this->actingAs($user)->withHeader('referer', $postOnly)
+            ->post($postOnly, ['odometer' => 10, '_back' => '/'])
+            ->assertRedirect('/')->assertSessionHasErrors('odometer');
+
+        // Only same-site paths are accepted.
+        $this->actingAs($user)->withHeader('referer', route('vehicles.index'))
+            ->post($postOnly, ['odometer' => 7000, '_back' => '//evil.example/x'])
+            ->assertRedirect(route('vehicles.index'));
     }
 }
