@@ -1,3 +1,8 @@
+/* Plus Jakarta Sans (SIL Open Font License, see /fonts/OFL.txt), bundled so the app works offline. */
+@font-face {
+  font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url("../fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+}
 /* ==========================================================================
    Garage Log — "clean & calm" theme
    Light by default, dark mode via [data-theme="dark"] on <html>.
