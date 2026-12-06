@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>Service history · {{ $vehicle->full_name }} {{ $vehicle->plate_number }}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>@font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("{{ asset('fonts/plus-jakarta-sans-latin.woff2') }}") format("woff2"); }</style>
   <style>
     * { box-sizing: border-box; }
     body { font-family: "Plus Jakarta Sans", Arial, sans-serif; color: #18212b; margin: 0; background: #f4f6f8; font-size: 13px; }

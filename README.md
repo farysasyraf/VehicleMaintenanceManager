@@ -32,6 +32,29 @@ Laravel 13 + MySQL app with a clean, calm design: light by default, with a dark 
 
 Currency prefix: `GARAGE_CURRENCY=RM` in `.env`.
 
+## Phone app (Android, works offline)
+
+The same app is packaged as an Android APK with [NativePHP Mobile](https://nativephp.com/docs/mobile). Laravel and PHP run inside the app on the phone, and data is stored in a SQLite database on the phone. It needs no internet and no PC, and it is **separate** from the PC data.
+
+**One-time setup on this PC (already done):** JDK 17, 7-Zip and the Android SDK (`%LOCALAPPDATA%\Android\Sdk`), with `JAVA_HOME` and `ANDROID_HOME` set as user environment variables.
+
+**Build a new APK after changing the app:**
+
+```sh
+php artisan native:release patch   # bump the version (also bump NATIVEPHP_APP_VERSION_CODE in .env so it installs over the old app)
+php artisan native:package android --build-type=release
+```
+
+The APK is written to `nativephp/android/app/build/outputs/apk/release/app-release.apk`.
+
+**Notes**
+
+- **Signing key:** the APK is signed with `credentials/android/garage-log.jks`. Its passwords are the `ANDROID_*` keys in `.env`. **Back up both.** Updates must be signed with the same key, or Android will refuse to install them over the existing app.
+- **File uploads:** NativePHP's WebView has no file picker by default. `php artisan app:patch-android` adds one, for vehicle photos, receipts and documents. Re-run it after `php artisan native:install --force`, which regenerates `nativephp/`.
+- **Presets:** the phone runs migrations on start but not seeders. The built-in service types are therefore inserted by the migration `2026_12_08_000100_seed_preset_service_types`.
+- **Not in the APK:** files uploaded on the PC (`storage/app/public/*`), the signing key and tests are excluded from the bundle. See `cleanup_exclude_files` in `config/nativephp.php`.
+- **Email reminders** don't run on the phone; the in-app Reminders page still works.
+
 ## Where the core logic lives
 
 - `app/Models/MaintenanceSchedule.php`: `status()` decides OK / due soon / overdue ("whichever comes first" plus the prediction).
