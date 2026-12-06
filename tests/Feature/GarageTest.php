@@ -424,4 +424,34 @@ class GarageTest extends TestCase
             ->post($postOnly, ['odometer' => 7000, '_back' => '//evil.example/x'])
             ->assertRedirect(route('vehicles.index'));
     }
+
+    public function test_vehicle_can_be_deleted_from_its_card_with_everything_it_owns(): void
+    {
+        Storage::fake('public');
+        [$user, $vehicle] = $this->vehicleWithSchedule(10000, ['interval_km' => 5000, 'last_done_km' => 8000]);
+        $this->actingAs($user)->post(route('vehicles.photo', $vehicle), ['photo' => UploadedFile::fake()->image('car.jpg', 800, 600)]);
+        $photo = $vehicle->fresh()->photo_path;
+        $vehicle->recordOdometer(10500);
+        $record = $vehicle->serviceRecords()->create(['title' => 'Oil', 'performed_on' => now()->toDateString(), 'odometer' => 10000]);
+        $receipt = \App\Models\Attachment::storeFor($record, UploadedFile::fake()->image('r.jpg'), 'receipts');
+
+        // The delete button is on the card, the vehicle page and the edit page, behind a confirmation.
+        $this->actingAs($user)->get(route('vehicles.index'))
+            ->assertSee('data-confirm="Delete Perodua Myvi?"', false)->assertSee('confirm-dlg', false);
+        $this->actingAs($user)->get(route('vehicles.show', $vehicle))->assertSee(route('vehicles.destroy', $vehicle), false);
+        $this->actingAs($user)->get(route('vehicles.edit', $vehicle))->assertSee('Delete this vehicle');
+
+        // Nobody else can delete it.
+        $this->actingAs(User::factory()->create())->delete(route('vehicles.destroy', $vehicle))->assertNotFound();
+
+        $this->actingAs($user)->delete(route('vehicles.destroy', $vehicle))
+            ->assertRedirect(route('vehicles.index'))->assertSessionHas('ok');
+
+        $this->assertNull(Vehicle::find($vehicle->id));
+        $this->assertSame(0, \App\Models\ServiceRecord::where('vehicle_id', $vehicle->id)->count());
+        $this->assertSame(0, MaintenanceSchedule::where('vehicle_id', $vehicle->id)->count());
+        $this->assertSame(0, \App\Models\Attachment::whereKey($receipt->id)->count());
+        Storage::disk('public')->assertMissing($photo);
+        Storage::disk('public')->assertMissing($receipt->path);
+    }
 }

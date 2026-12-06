@@ -28,7 +28,15 @@
   document.addEventListener('submit', function (e) {
     var form = e.target;
     var msg = form.getAttribute('data-confirm');
-    if (msg && !confirm(msg)) { e.preventDefault(); return; }
+    if (msg) {
+      if (form.dataset.confirmed) {
+        delete form.dataset.confirmed; // confirmed once: let this submit through
+      } else {
+        e.preventDefault();
+        askToConfirm(form, e.submitter, msg);
+        return;
+      }
+    }
     if (String(form.method).toLowerCase() !== 'post') return;
 
     if (form.dataset.submitting) { e.preventDefault(); return; }
@@ -64,6 +72,30 @@
       if (!btn.querySelector('svg') && btn.textContent.trim().length < 30) btn.textContent = 'Saving…';
     }
   });
+
+  // In-app "are you sure?" dialog. Falls back to the browser's confirm() where
+  // the dialog isn't on the page (e.g. sign-in screens).
+  function askToConfirm(form, submitter, msg) {
+    var go = function () {
+      form.dataset.confirmed = '1';
+      var by = submitter && submitter.form === form ? submitter : undefined;
+      if (form.requestSubmit) form.requestSubmit(by); else form.submit();
+    };
+    var dlg = document.getElementById('confirm-dlg');
+    if (!dlg || !dlg.showModal) { if (confirm(msg)) go(); return; }
+
+    dlg.querySelector('[data-confirm-title]').textContent = msg;
+    var detail = form.getAttribute('data-confirm-detail') || '';
+    var text = dlg.querySelector('[data-confirm-text]');
+    text.textContent = detail;
+    text.hidden = !detail;
+    var ok = dlg.querySelector('[data-confirm-ok]');
+    ok.textContent = form.getAttribute('data-confirm-label') || 'Yes, continue';
+    ok.onclick = function () { dlg.close(); go(); };
+    dlg.showModal();
+    var cancel = dlg.querySelector('[data-close]');
+    if (cancel) cancel.focus();
+  }
 
   // Coming back to a page from history: forms are usable again.
   window.addEventListener('pageshow', function () {

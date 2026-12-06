@@ -99,6 +99,19 @@
   <button type="button" data-nav-toggle><x-icon name="dots"/>More</button>
 </nav>
 
+{{-- In-app confirmation for forms with data-confirm (garage.js). Replaces the browser's confirm(),
+     which shows as "127.0.0.1 says…" in the phone app. --}}
+<dialog id="confirm-dlg" class="confirm-dlg" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <div class="dlg-body stack">
+    <div class="confirm-icon"><x-icon name="alert"/></div>
+    <h2 class="panel-title" id="confirm-title" data-confirm-title>Are you sure?</h2>
+    <p class="muted mb-0" id="confirm-text" data-confirm-text></p>
+    <div class="form-actions mt-0">
+      <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+      <button type="button" class="btn btn-danger" data-confirm-ok>Yes, continue</button>
+    </div>
+  </div>
+</dialog>
 @stack('dialogs')
 <script src="{{ asset('js/garage.js') }}?v={{ filemtime(public_path('js/garage.js')) }}"></script>
 </body>
