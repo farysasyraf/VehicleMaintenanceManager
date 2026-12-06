@@ -33,7 +33,7 @@ class Attachment extends Model
 
     public function getUrlAttribute(): string
     {
-        return Storage::disk('public')->url($this->path);
+        return route('attachments.show', $this, false);
     }
 
     public function isImage(): bool

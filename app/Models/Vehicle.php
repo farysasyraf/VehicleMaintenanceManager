@@ -112,7 +112,11 @@ class Vehicle extends Model
 
     public function getPhotoUrlAttribute(): ?string
     {
-        return $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null;
+        // Served through a route (not /storage) so it works on the phone app too.
+        // The ?v= part changes with each new photo, so the browser never shows a stale one.
+        return $this->photo_path
+            ? route('vehicles.photo.show', ['vehicle' => $this, 'v' => substr(md5($this->photo_path), 0, 8)], false)
+            : null;
     }
 
     /**
@@ -138,6 +142,26 @@ class Vehicle extends Model
             $this->save();
         }
 
+        $this->avgComputed = false;
+    }
+
+    /**
+     * Fix a mistyped (too high) mileage: set the odometer to $km and drop the
+     * readings above it, so the wrong number no longer counts anywhere.
+     */
+    public function correctOdometer(int $km, $date = null): void
+    {
+        $this->odometerReadings()->where('reading', '>', $km)->delete();
+
+        $this->odometerReadings()->create([
+            'reading' => $km,
+            'recorded_on' => ($date ? Carbon::parse($date) : now())->toDateString(),
+            'source' => 'correction',
+        ]);
+
+        $this->odometer = $km;
+        $this->odometer_updated_at = now();
+        $this->save();
         $this->avgComputed = false;
     }
 

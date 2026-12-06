@@ -21,11 +21,48 @@
     else if (document.body.classList.contains('nav-open') && !e.target.closest('.sidebar')) { document.body.classList.remove('nav-open'); }
   });
 
-  // Confirm before destructive actions.
+  // Confirm before destructive actions, then guard against double submits.
+  // Every POST form gets a one-time `_once` token; the server ignores a token
+  // it has already seen (see PreventDuplicateSubmit). Repeated taps while a
+  // form is being sent are ignored here too.
   document.addEventListener('submit', function (e) {
-    var msg = e.target.getAttribute('data-confirm');
-    if (msg && !confirm(msg)) e.preventDefault();
+    var form = e.target;
+    var msg = form.getAttribute('data-confirm');
+    if (msg && !confirm(msg)) { e.preventDefault(); return; }
+    if (String(form.method).toLowerCase() !== 'post') return;
+
+    if (form.dataset.submitting) { e.preventDefault(); return; }
+    form.dataset.submitting = '1';
+    setTimeout(function () { delete form.dataset.submitting; }, 20000); // never lock a form for good
+
+    var once = form.querySelector('input[name="_once"]');
+    if (!once) {
+      once = document.createElement('input');
+      once.type = 'hidden';
+      once.name = '_once';
+      form.appendChild(once);
+    }
+    if (!once.value) once.value = oneTimeToken();
+
+    var btn = e.submitter || form.querySelector('button:not([type=button]), [type=submit]');
+    if (btn && btn.classList.contains('btn') && !btn.closest('[data-photo-form]')) {
+      btn.setAttribute('aria-busy', 'true');
+      btn.classList.add('is-busy');
+      if (!btn.querySelector('svg') && btn.textContent.trim().length < 30) btn.textContent = 'Saving…';
+    }
   });
+
+  // Coming back to a page from history: forms are usable again.
+  window.addEventListener('pageshow', function () {
+    document.querySelectorAll('form[data-submitting]').forEach(function (f) { delete f.dataset.submitting; });
+  });
+
+  function oneTimeToken() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var s = '';
+    for (var i = 0; i < 4; i++) s += Math.random().toString(36).slice(2, 10);
+    return s.slice(0, 32) || String(Date.now());
+  }
 
   // Show chosen file names in file drops.
   document.addEventListener('change', function (e) {
@@ -47,7 +84,9 @@
       if (box) { previewPhoto(box, file); box.classList.add('is-uploading'); }
       var label = form.querySelector('[data-photo-label]');
       if (label) label.textContent = 'Uploading…';
-      form.submit();
+      // requestSubmit() fires a real submit event, which the phone app needs to
+      // capture the file (plain form.submit() would send the form without it).
+      if (form.requestSubmit) form.requestSubmit(); else form.submit();
     }
   });
 

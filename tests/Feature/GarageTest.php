@@ -306,7 +306,13 @@ class GarageTest extends TestCase
         [$w, $h] = getimagesizefromstring(Storage::disk('public')->get($first));
         $this->assertSame([1600, 1200], [$w, $h], 'Large photos are shrunk to 1600px on the long edge');
 
-        $this->actingAs($user)->get(route('vehicles.index'))->assertSee('Change photo')->assertSee($first);
+        $this->actingAs($user)->get(route('vehicles.index'))->assertSee('Change photo')
+            ->assertSee($vehicle->fresh()->photo_url, false)
+            ->assertDontSee('/storage/', false);
+
+        // The photo is served by a route (works in the phone app), only to its owner.
+        $this->actingAs($user)->get($vehicle->fresh()->photo_url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->actingAs(User::factory()->create())->get(route('vehicles.photo.show', $vehicle))->assertNotFound();
 
         // Replacing deletes the old file.
         $this->actingAs($user)->post(route('vehicles.photo', $vehicle), ['photo' => UploadedFile::fake()->image('new.png', 800, 600)]);
@@ -330,5 +336,68 @@ class GarageTest extends TestCase
         $this->actingAs($user)->delete(route('vehicles.photo.destroy', $vehicle))->assertRedirect();
         $this->assertNull($vehicle->fresh()->photo_path);
         Storage::disk('public')->assertMissing($second);
+    }
+
+    public function test_same_form_submitted_twice_only_saves_once(): void
+    {
+        $user = User::factory()->create();
+        $form = ['type' => 'car', 'make' => 'Perodua', 'model' => 'Axia', 'odometer' => 15000, '_once' => 'a1b2c3d4-e5f6-4a7b-8c9d-0123456789ab'];
+
+        $first = $this->actingAs($user)->post(route('vehicles.store'), $form);
+        $second = $this->actingAs($user)->post(route('vehicles.store'), $form);
+
+        $this->assertSame(1, $user->vehicles()->count());
+        $second->assertRedirect($first->headers->get('Location'));
+
+        // A new token is a new submission.
+        $this->actingAs($user)->post(route('vehicles.store'), ['_once' => 'ffffffff-0000-4000-8000-000000000001'] + $form);
+        $this->assertSame(2, $user->vehicles()->count());
+
+        // A failed submission can be fixed and re-sent with the same token.
+        $bad = ['type' => 'car', 'make' => '', 'model' => 'X', '_once' => 'eeeeeeee-0000-4000-8000-000000000002'];
+        $this->actingAs($user)->post(route('vehicles.store'), $bad)->assertSessionHasErrors('make');
+        $this->actingAs($user)->post(route('vehicles.store'), ['make' => 'Proton'] + $bad + ['odometer' => 100]);
+        $this->assertSame(3, $user->vehicles()->count());
+    }
+
+    public function test_lower_mileage_asks_then_corrects_a_typo(): void
+    {
+        $user = User::factory()->create();
+        $vehicle = $user->vehicles()->create(['make' => 'Honda', 'model' => 'City', 'odometer' => 0]);
+        $vehicle->recordOdometer(120000, now()->subDays(3)); // typo: meant 12,000
+
+        // Lower reading: nothing changes yet, the user is asked.
+        $this->actingAs($user)->post(route('vehicles.odometer', $vehicle), ['odometer' => 12500])
+            ->assertSessionHas('odo_lower', fn ($v) => $v['km'] === 12500 && $v['current'] === 120000);
+        $this->assertSame(120000, $vehicle->fresh()->odometer);
+
+        $this->actingAs($user)->withSession(['_flash.new' => [], 'odo_lower' => ['vehicle' => $vehicle->id, 'name' => 'City', 'km' => 12500, 'current' => 120000, 'date' => now()->toDateString()]])
+            ->get(route('vehicles.index'))->assertSee('Yes, correct it to 12,500 km');
+
+        // Confirming corrects it and removes the wrong reading.
+        $this->actingAs($user)->post(route('vehicles.odometer', $vehicle), ['odometer' => 12500, 'correct' => 1])->assertSessionHas('ok');
+        $vehicle->refresh();
+        $this->assertSame(12500, $vehicle->odometer);
+        $this->assertSame(0, $vehicle->odometerReadings()->where('reading', '>', 12500)->count());
+
+        // A normal higher reading still just updates.
+        $this->actingAs($user)->post(route('vehicles.odometer', $vehicle), ['odometer' => 13000]);
+        $this->assertSame(13000, $vehicle->fresh()->odometer);
+
+        // The edit form's "Current mileage" field can also lower it (explicit correction).
+        $this->actingAs($user)->put(route('vehicles.update', $vehicle), ['make' => 'Honda', 'model' => 'City', 'odometer' => 12900]);
+        $this->assertSame(12900, $vehicle->fresh()->odometer);
+    }
+
+    public function test_attachments_are_served_to_their_owner_only(): void
+    {
+        Storage::fake('public');
+        [$user, $vehicle] = $this->vehicleWithSchedule(10000, ['interval_km' => 5000]);
+        $record = $vehicle->serviceRecords()->create(['title' => 'Oil', 'performed_on' => now()->toDateString(), 'odometer' => 10000]);
+        $att = \App\Models\Attachment::storeFor($record, UploadedFile::fake()->image('receipt.jpg'), 'receipts');
+
+        $this->assertStringStartsWith('/attachments/', $att->url);
+        $this->actingAs($user)->get($att->url)->assertOk();
+        $this->actingAs(User::factory()->create())->get($att->url)->assertNotFound();
     }
 }

@@ -82,7 +82,9 @@ class VehicleController extends Controller
         }
 
         if ($request->filled('odometer') && (int) $request->input('odometer') !== $vehicle->odometer) {
-            $vehicle->recordOdometer((int) $request->input('odometer'), now());
+            $km = (int) $request->input('odometer');
+            // On the edit form "Current mileage" is explicit, so a lower number is a correction.
+            $km < $vehicle->odometer ? $vehicle->correctOdometer($km) : $vehicle->recordOdometer($km, now());
         }
 
         if ($request->has('archived')) {
@@ -119,6 +121,16 @@ class VehicleController extends Controller
         return back()->with('ok', $had ? 'Photo updated.' : 'Photo added to '.$vehicle->display_name.'.');
     }
 
+    public function showPhoto(Vehicle $vehicle)
+    {
+        $this->own($vehicle);
+        abort_unless($vehicle->photo_path && Storage::disk('public')->exists($vehicle->photo_path), 404);
+
+        return Storage::disk('public')->response($vehicle->photo_path, null, [
+            'Cache-Control' => 'private, max-age=31536000, immutable',
+        ]);
+    }
+
     public function removePhoto(Vehicle $vehicle)
     {
         $this->own($vehicle);
@@ -135,15 +147,31 @@ class VehicleController extends Controller
         $data = $request->validate([
             'odometer' => ['required', 'integer', 'min:1', 'max:9999999'],
             'recorded_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'correct' => ['nullable', 'boolean'],
         ]);
+        $km = (int) $data['odometer'];
+        $date = $data['recorded_on'] ?? now();
 
-        $vehicle->recordOdometer((int) $data['odometer'], $data['recorded_on'] ?? now());
+        if ($request->boolean('correct')) {
+            $vehicle->correctOdometer($km, $date);
 
-        $msg = $data['odometer'] < $vehicle->odometer
-            ? 'Reading saved to history (lower than current odometer, so the main reading was not changed).'
-            : 'Odometer updated to '.number_format($data['odometer']).' km. Due dates recalculated.';
+            return back()->with('ok', 'Mileage corrected to '.number_format($km).' km. Due dates recalculated.');
+        }
 
-        return back()->with('ok', $msg);
+        if ($km < $vehicle->odometer) {
+            // Probably a typo earlier (or now). Don't guess: ask.
+            return back()->with('odo_lower', [
+                'vehicle' => $vehicle->id,
+                'name' => $vehicle->display_name,
+                'km' => $km,
+                'current' => $vehicle->odometer,
+                'date' => \Illuminate\Support\Carbon::parse($date)->toDateString(),
+            ]);
+        }
+
+        $vehicle->recordOdometer($km, $date);
+
+        return back()->with('ok', 'Mileage updated to '.number_format($km).' km. Due dates recalculated.');
     }
 
     private function validated(Request $request): array

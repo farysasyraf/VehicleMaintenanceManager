@@ -27,6 +27,7 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('vehicles', VehicleController::class);
     Route::post('vehicles/{vehicle}/odometer', [VehicleController::class, 'odometer'])->name('vehicles.odometer');
+    Route::get('vehicles/{vehicle}/photo', [VehicleController::class, 'showPhoto'])->name('vehicles.photo.show');
     Route::post('vehicles/{vehicle}/photo', [VehicleController::class, 'photo'])->name('vehicles.photo');
     Route::delete('vehicles/{vehicle}/photo', [VehicleController::class, 'removePhoto'])->name('vehicles.photo.destroy');
     Route::get('vehicles/{vehicle}/report', [ServiceRecordController::class, 'report'])->name('vehicles.report');
@@ -48,5 +49,6 @@ Route::middleware('auth')->group(function () {
 
     Route::get('expenses', [ExpenseController::class, 'index'])->name('expenses.index');
 
+    Route::get('attachments/{attachment}', [MiscController::class, 'showAttachment'])->name('attachments.show');
     Route::delete('attachments/{attachment}', [MiscController::class, 'destroyAttachment'])->name('attachments.destroy');
 });
