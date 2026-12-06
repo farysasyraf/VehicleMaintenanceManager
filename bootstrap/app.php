@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\UseFormReturnUrl::class,
             \App\Http\Middleware\PreventDuplicateSubmit::class,
+            \App\Http\Middleware\SyncPhoneReminders::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

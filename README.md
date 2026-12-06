@@ -53,7 +53,9 @@ The APK is written to `nativephp/android/app/build/outputs/apk/release/app-relea
 - **File uploads:** NativePHP's WebView has no file picker by default. `php artisan app:patch-android` adds one, for vehicle photos, receipts and documents. Re-run it after `php artisan native:install --force`, which regenerates `nativephp/`.
 - **Presets:** the phone runs migrations on start but not seeders. The built-in service types are therefore inserted by the migration `2026_12_08_000100_seed_preset_service_types`.
 - **Not in the APK:** files uploaded on the PC (`storage/app/public/*`), the signing key and tests are excluded from the bundle. See `cleanup_exclude_files` in `config/nativephp.php`.
-- **Email reminders** don't run on the phone; the in-app Reminders page still works.
+- **Phone notifications** (Settings → Notifications): reminders are scheduled on the phone itself, so they arrive with the app closed, offline, and after a restart. They are rebuilt after any change and every few hours while the app is in use (`app/Support/Notifications/PhoneReminders.php`, `SyncPhoneReminders` middleware). This uses the community plugin `ikromjon/nativephp-mobile-local-notifications`, **pinned to 1.12.0** after a code review: it makes no network requests unless given an image link, which this app never sends. Review the code again before upgrading.
+- **Email reminders** don't run on the phone; use phone notifications instead.
+- **Timezone:** `APP_TIMEZONE` defaults to `Asia/Kuala_Lumpur`, so "today" and notification times are local.
 
 ## Where the core logic lives
 

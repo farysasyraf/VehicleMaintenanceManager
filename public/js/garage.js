@@ -125,7 +125,7 @@
     if (e.target.matches('[data-photo-form] input[type=file]')) {
       var input = e.target, form = input.closest('form'), file = input.files[0];
       if (!file || !checkPhoto(input)) return;
-      var box = form.closest('[data-photo-frame]');
+      var box = form.closest('[data-photo-frame]') || (form.dataset.photoTarget && document.querySelector(form.dataset.photoTarget));
       if (box) { previewPhoto(box, file); box.classList.add('is-uploading'); }
       var label = form.querySelector('[data-photo-label]');
       if (label) label.textContent = 'Uploading…';
@@ -133,6 +133,14 @@
       // capture the file (plain form.submit() would send the form without it).
       if (form.requestSubmit) form.requestSubmit(); else form.submit();
     }
+  });
+
+  // Notification settings: show the options only while the switch is on.
+  document.querySelectorAll('[data-notify-form]').forEach(function (form) {
+    var toggle = form.querySelector('[data-notify-toggle]');
+    var opts = form.querySelector('[data-notify-options]');
+    if (!toggle || !opts) return;
+    toggle.addEventListener('change', function () { opts.hidden = !toggle.checked; });
   });
 
   var PHOTO_MAX_MB = 10;
