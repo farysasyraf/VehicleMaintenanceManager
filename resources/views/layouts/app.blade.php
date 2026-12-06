@@ -52,6 +52,7 @@
       </a>
       <div class="nav-label">Settings</div>
       <a href="{{ route('service-types.index') }}" class="{{ request()->routeIs('service-types.*') ? 'active' : '' }}"><x-icon name="tags"/>Service types</a>
+      <a href="{{ route('settings.notifications') }}" class="{{ request()->routeIs('settings.notifications*') ? 'active' : '' }}"><x-icon name="bell"/>Notifications</a>
     </nav>
     <div class="sidebar-foot">
       <button type="button" class="theme-toggle" data-theme-toggle>

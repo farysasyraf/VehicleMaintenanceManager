@@ -135,6 +135,14 @@
     }
   });
 
+  // Notification settings: show the options only while the switch is on.
+  document.querySelectorAll('[data-notify-form]').forEach(function (form) {
+    var toggle = form.querySelector('[data-notify-toggle]');
+    var opts = form.querySelector('[data-notify-options]');
+    if (!toggle || !opts) return;
+    toggle.addEventListener('change', function () { opts.hidden = !toggle.checked; });
+  });
+
   var PHOTO_MAX_MB = 10;
   function checkPhoto(input) {
     var f = input.files[0];
