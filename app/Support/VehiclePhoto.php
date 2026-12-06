@@ -25,14 +25,18 @@ class VehiclePhoto
         'photo.uploaded' => 'The photo couldn\'t be uploaded. Please try a smaller one.',
     ];
 
-    public static function store(UploadedFile $file): string
+    /**
+     * @param  string  $dir  folder on the public disk
+     * @param  bool  $square  crop to a centred square (profile pictures)
+     */
+    public static function store(UploadedFile $file, string $dir = 'vehicles', int $maxEdge = self::MAX_EDGE, bool $square = false): string
     {
-        $resized = self::resize($file);
+        $resized = self::resize($file, $maxEdge, $square);
         if ($resized === null) {
-            return $file->store('vehicles', 'public');
+            return $file->store($dir, 'public');
         }
 
-        $path = 'vehicles/'.Str::random(40).'.jpg';
+        $path = $dir.'/'.Str::random(40).'.jpg';
         Storage::disk('public')->put($path, $resized);
 
         return $path;
@@ -46,7 +50,7 @@ class VehiclePhoto
     }
 
     /** @return string|null JPEG bytes, or null if GD can't handle it */
-    private static function resize(UploadedFile $file): ?string
+    private static function resize(UploadedFile $file, int $maxEdge, bool $square): ?string
     {
         if (! function_exists('imagecreatefromstring')) {
             return null;
@@ -61,13 +65,20 @@ class VehiclePhoto
 
         $w = imagesx($src);
         $h = imagesy($src);
-        $scale = min(1, self::MAX_EDGE / max($w, $h));
+        $sx = $sy = 0;
+        if ($square) {
+            $side = min($w, $h);
+            $sx = intdiv($w - $side, 2);
+            $sy = intdiv($h - $side, 2);
+            $w = $h = $side;
+        }
+        $scale = min(1, $maxEdge / max($w, $h));
         $nw = max(1, (int) round($w * $scale));
         $nh = max(1, (int) round($h * $scale));
 
         $dst = imagecreatetruecolor($nw, $nh);
         imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255)); // flatten transparency onto white
-        imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        imagecopyresampled($dst, $src, 0, 0, $sx, $sy, $nw, $nh, $w, $h);
 
         ob_start();
         imagejpeg($dst, null, 82);

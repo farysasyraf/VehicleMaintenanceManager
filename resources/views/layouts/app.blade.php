@@ -51,6 +51,7 @@
         @if ($alertCount)<span class="badge {{ $overdueCount ? '' : 'warn' }}" aria-label="{{ $alertCount }} reminders">{{ $alertCount }}</span>@endif
       </a>
       <div class="nav-label">Settings</div>
+      <a href="{{ route('profile') }}" class="{{ request()->routeIs('profile*') ? 'active' : '' }}"><x-icon name="user"/>Profile</a>
       <a href="{{ route('service-types.index') }}" class="{{ request()->routeIs('service-types.*') ? 'active' : '' }}"><x-icon name="tags"/>Service types</a>
       <a href="{{ route('settings.notifications') }}" class="{{ request()->routeIs('settings.notifications*') ? 'active' : '' }}"><x-icon name="bell"/>Notifications</a>
     </nav>
@@ -60,9 +61,9 @@
         <span class="when-dark"><x-icon name="sun"/>Light mode</span>
       </button>
       <div class="whoami">
-        <div class="avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
+        <a href="{{ route('profile') }}" aria-label="Your profile"><x-avatar :user="auth()->user()"/></a>
         <div style="flex:1;min-width:0">
-          <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ auth()->user()->name }}</div>
+          <a href="{{ route('profile') }}" style="display:block;color:inherit;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ auth()->user()->name }}</a>
           <form method="POST" action="{{ route('logout') }}">@csrf<button class="linkbtn small">Sign out</button></form>
         </div>
       </div>

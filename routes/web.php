@@ -7,6 +7,7 @@ use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FuelLogController;
 use App\Http\Controllers\MiscController;
 use App\Http\Controllers\NotificationSettingsController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\ServiceRecordController;
 use App\Http\Controllers\ServiceTypeController;
@@ -50,7 +51,14 @@ Route::middleware('auth')->group(function () {
 
     Route::get('expenses', [ExpenseController::class, 'index'])->name('expenses.index');
 
-    Route::get('settings/notifications', [NotificationSettingsController::class, 'edit'])->name('settings.notifications');
+    Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
+    Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('profile/password', [ProfileController::class, 'password'])->name('profile.password');
+    Route::get('profile/photo', [ProfileController::class, 'showPhoto'])->name('profile.photo.show');
+    Route::post('profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');
+    Route::delete('profile/photo', [ProfileController::class, 'removePhoto'])->name('profile.photo.destroy');
+
+    Route::get('settings/notifications',[NotificationSettingsController::class, 'edit'])->name('settings.notifications');
     Route::put('settings/notifications', [NotificationSettingsController::class, 'update'])->name('settings.notifications.update');
     Route::post('settings/notifications/test', [NotificationSettingsController::class, 'test'])->name('settings.notifications.test');
     Route::get('attachments/{attachment}', [MiscController::class, 'showAttachment'])->name('attachments.show');

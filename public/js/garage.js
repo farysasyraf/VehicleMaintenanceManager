@@ -125,7 +125,7 @@
     if (e.target.matches('[data-photo-form] input[type=file]')) {
       var input = e.target, form = input.closest('form'), file = input.files[0];
       if (!file || !checkPhoto(input)) return;
-      var box = form.closest('[data-photo-frame]');
+      var box = form.closest('[data-photo-frame]') || (form.dataset.photoTarget && document.querySelector(form.dataset.photoTarget));
       if (box) { previewPhoto(box, file); box.classList.add('is-uploading'); }
       var label = form.querySelector('[data-photo-label]');
       if (label) label.textContent = 'Uploading…';
