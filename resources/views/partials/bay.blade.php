@@ -47,12 +47,13 @@
       </dd>
     </dl>
   </div>
-  @unless ($vehicle->archived_at)
   <div class="bay-foot">
-    <a href="{{ route('services.create', ['vehicle' => $vehicle->id]) }}" class="btn btn-sm btn-primary"><x-icon name="plus"/>Log service</a>
-    <button type="button" class="btn btn-sm" data-open="odo-{{ $vehicle->id }}"><x-icon name="gauge"/>Update mileage</button>
+    @unless ($vehicle->archived_at)
+      <a href="{{ route('services.create', ['vehicle' => $vehicle->id]) }}" class="btn btn-sm btn-primary"><x-icon name="plus"/>Log service</a>
+      <button type="button" class="btn btn-sm" data-open="odo-{{ $vehicle->id }}"><x-icon name="gauge"/>Update mileage</button>
+    @endunless
+    <x-delete-vehicle :vehicle="$vehicle" icon-only class="push-right"/>
   </div>
-  @endunless
 </div>
 @push('dialogs')
   @include('partials.odo-dialog', ['vehicle' => $vehicle])

@@ -7,6 +7,7 @@
   <button type="button" class="btn" data-open="odo-{{ $vehicle->id }}"><x-icon name="gauge"/>Update mileage</button>
   <a href="{{ route('vehicles.report', $vehicle) }}" class="btn btn-ghost" target="_blank"><x-icon name="printer"/>Report</a>
   <a href="{{ route('vehicles.edit', $vehicle) }}" class="btn btn-ghost"><x-icon name="edit"/>Edit</a>
+  <x-delete-vehicle :vehicle="$vehicle"/>
 @endsection
 
 @php

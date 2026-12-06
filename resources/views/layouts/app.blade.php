@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  {{-- Real page address for forms' "go back"; the phone app's WebView can report the wrong one. --}}
+  <meta name="page-url" content="{{ request()->getRequestUri() }}">
   <title>@yield('title', 'Home') · {{ config('app.name') }}</title>
   @include('partials.head')
 </head>
@@ -78,27 +80,6 @@
       @if (session('ok'))
         <div class="flash" role="status"><x-icon name="check" style="width:20px;height:20px;color:var(--ok);flex:none"/>{{ session('ok') }}</div>
       @endif
-      @if ($lower = session('odo_lower'))
-        <div class="flash warn" role="alert">
-          <x-icon name="alert" style="width:20px;height:20px;color:var(--warn);flex:none"/>
-          <div class="stack" style="gap:10px">
-            <div>
-              <strong>{{ number_format($lower['km']) }} km is lower than {{ $lower['name'] }}'s current {{ number_format($lower['current']) }} km.</strong>
-              <div class="small muted">Mileage normally only goes up. If {{ number_format($lower['current']) }} km was a typo, correct it below.</div>
-            </div>
-            <div class="row" style="gap:8px;flex-wrap:wrap">
-              <form method="POST" action="{{ route('vehicles.odometer', $lower['vehicle']) }}">
-                @csrf
-                <input type="hidden" name="odometer" value="{{ $lower['km'] }}">
-                <input type="hidden" name="recorded_on" value="{{ $lower['date'] }}">
-                <input type="hidden" name="correct" value="1">
-                <button class="btn btn-primary btn-sm">Yes, correct it to {{ number_format($lower['km']) }} km</button>
-              </form>
-              <a href="{{ url()->current() }}" class="btn btn-sm btn-ghost">No, keep {{ number_format($lower['current']) }} km</a>
-            </div>
-          </div>
-        </div>
-      @endif
       @if ($errors->any())
         <div class="flash error" role="alert"><x-icon name="alert" style="width:20px;height:20px;color:var(--bad);flex:none"/>
           <div>@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>
@@ -118,6 +99,19 @@
   <button type="button" data-nav-toggle><x-icon name="dots"/>More</button>
 </nav>
 
+{{-- In-app confirmation for forms with data-confirm (garage.js). Replaces the browser's confirm(),
+     which shows as "127.0.0.1 says…" in the phone app. --}}
+<dialog id="confirm-dlg" class="confirm-dlg" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <div class="dlg-body stack">
+    <div class="confirm-icon"><x-icon name="alert"/></div>
+    <h2 class="panel-title" id="confirm-title" data-confirm-title>Are you sure?</h2>
+    <p class="muted mb-0" id="confirm-text" data-confirm-text></p>
+    <div class="form-actions mt-0">
+      <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+      <button type="button" class="btn btn-danger" data-confirm-ok>Yes, continue</button>
+    </div>
+  </div>
+</dialog>
 @stack('dialogs')
 <script src="{{ asset('js/garage.js') }}?v={{ filemtime(public_path('js/garage.js')) }}"></script>
 </body>

@@ -153,7 +153,10 @@ small, .small { font-size: .875rem; }
   .mobile-bar .brand { padding: 0; gap: 10px; }
   .mobile-bar .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
   .topbar { padding: 18px 16px 12px; }
-  .topbar-actions .btn:not(.btn-primary) { display: none; }
+  /* Pages with several actions (e.g. a vehicle): compact buttons under the title, wrapping as needed. */
+  .topbar-actions:has(.btn:not(.btn-primary)) { width: 100%; gap: 6px; }
+  .topbar-actions:has(.btn:not(.btn-primary)) .btn { flex: none; height: 38px; padding: 0 12px; font-size: .875rem; }
+  .topbar-actions:has(.btn:not(.btn-primary)) .btn-ghost { background: var(--surface); border: 1px solid var(--border); }
   .content { padding: 4px 16px 110px; }
   h1 { font-size: 1.45rem; }
 
@@ -615,3 +618,17 @@ dialog.wide { width: min(780px, calc(100vw - 24px)); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Delete vehicle + in-app confirmation */
+.inline-form { display: inline-flex; margin: 0; }
+.push-right { margin-left: auto; }
+.btn-icon-danger { color: var(--muted); }
+.btn-icon-danger:hover { color: var(--bad); background: var(--bad-soft); }
+.danger-zone { border-color: color-mix(in srgb, var(--bad) 25%, var(--border)); }
+dialog.confirm-dlg { width: min(420px, calc(100vw - 24px)); }
+.confirm-dlg .dlg-body { padding: 24px; }
+.confirm-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--bad-soft); color: var(--bad); }
+.confirm-icon svg { width: 22px; height: 22px; }
+.confirm-dlg .panel-title { line-height: 1.35; }
+.confirm-dlg .btn-danger { background: var(--bad); color: #fff; }
+.confirm-dlg .btn-danger:hover { background: color-mix(in srgb, var(--bad) 85%, #000); }

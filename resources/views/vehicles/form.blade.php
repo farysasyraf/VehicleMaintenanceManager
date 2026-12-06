@@ -132,9 +132,14 @@
 </form>
 
 @if ($editing)
-  <form method="POST" action="{{ route('vehicles.destroy', $vehicle) }}" class="mt-3" data-confirm="Delete {{ $vehicle->display_name }} and all its history, fuel records and documents? This can't be undone.">
-    @csrf @method('DELETE')
-    <button class="btn btn-danger btn-sm"><x-icon name="trash"/>Delete this vehicle</button>
-  </form>
+  <section class="panel mt-3 danger-zone">
+    <div class="row between" style="gap:12px;flex-wrap:wrap">
+      <div>
+        <h2 class="panel-title">Delete this vehicle</h2>
+        <p class="small muted mb-0 mt-1">Removes it with all its history, fuel records, documents and photos.</p>
+      </div>
+      <x-delete-vehicle :vehicle="$vehicle" label="Delete vehicle"/>
+    </div>
+  </section>
 @endif
 @endsection

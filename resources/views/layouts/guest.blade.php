@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-url" content="{{ request()->getRequestUri() }}">
   <title>@yield('title') · {{ config('app.name') }}</title>
   @include('partials.head')
 </head>
@@ -17,5 +18,6 @@
       <div class="panel">@yield('content')</div>
     </div>
   </div>
+<script src="{{ asset('js/garage.js') }}?v={{ filemtime(public_path('js/garage.js')) }}"></script>
 </body>
 </html>

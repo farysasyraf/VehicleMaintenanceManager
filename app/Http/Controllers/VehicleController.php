@@ -159,13 +159,10 @@ class VehicleController extends Controller
         }
 
         if ($km < $vehicle->odometer) {
-            // Probably a typo earlier (or now). Don't guess: ask.
-            return back()->with('odo_lower', [
-                'vehicle' => $vehicle->id,
-                'name' => $vehicle->display_name,
-                'km' => $km,
-                'current' => $vehicle->odometer,
-                'date' => \Illuminate\Support\Carbon::parse($date)->toDateString(),
+            // New readings only go up. A lower number is a typo fix, which has its own field.
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'odometer' => number_format($km).' km is lower than the current '.number_format($vehicle->odometer)
+                    .' km. To fix a typo, open Update mileage and use "Typed the wrong mileage? Fix it".',
             ]);
         }
 

@@ -366,15 +366,16 @@ class GarageTest extends TestCase
         $vehicle = $user->vehicles()->create(['make' => 'Honda', 'model' => 'City', 'odometer' => 0]);
         $vehicle->recordOdometer(120000, now()->subDays(3)); // typo: meant 12,000
 
-        // Lower reading: nothing changes yet, the user is asked.
+        // A lower number in the normal "new reading" field is refused with a pointer to the fix option.
         $this->actingAs($user)->post(route('vehicles.odometer', $vehicle), ['odometer' => 12500])
-            ->assertSessionHas('odo_lower', fn ($v) => $v['km'] === 12500 && $v['current'] === 120000);
+            ->assertSessionHasErrors(['odometer' => '12,500 km is lower than the current 120,000 km. To fix a typo, open Update mileage and use "Typed the wrong mileage? Fix it".']);
         $this->assertSame(120000, $vehicle->fresh()->odometer);
 
-        $this->actingAs($user)->withSession(['_flash.new' => [], 'odo_lower' => ['vehicle' => $vehicle->id, 'name' => 'City', 'km' => 12500, 'current' => 120000, 'date' => now()->toDateString()]])
-            ->get(route('vehicles.index'))->assertSee('Yes, correct it to 12,500 km');
+        // The dialog has both parts.
+        $this->actingAs($user)->get(route('vehicles.index'))
+            ->assertSee('New odometer reading')->assertSee('Typed the wrong mileage?')->assertSee('Fix mileage');
 
-        // Confirming corrects it and removes the wrong reading.
+        // The typo-fix field sets it directly and removes the wrong reading.
         $this->actingAs($user)->post(route('vehicles.odometer', $vehicle), ['odometer' => 12500, 'correct' => 1])->assertSessionHas('ok');
         $vehicle->refresh();
         $this->assertSame(12500, $vehicle->odometer);
@@ -399,5 +400,58 @@ class GarageTest extends TestCase
         $this->assertStringStartsWith('/attachments/', $att->url);
         $this->actingAs($user)->get($att->url)->assertOk();
         $this->actingAs(User::factory()->create())->get($att->url)->assertNotFound();
+    }
+
+    public function test_back_goes_to_the_page_the_form_was_on_not_the_post_address(): void
+    {
+        // Phone app: after saving, the WebView reports the POST address as the page,
+        // so the next form's Referer is POST-only. "_back" carries the real page.
+        $user = User::factory()->create();
+        $vehicle = $user->vehicles()->create(['make' => 'Honda', 'model' => 'City', 'odometer' => 5000]);
+        $postOnly = route('vehicles.odometer', $vehicle);
+
+        $this->actingAs($user)->withHeader('referer', $postOnly)
+            ->post($postOnly, ['odometer' => 6000, '_back' => '/vehicles/'.$vehicle->id])
+            ->assertRedirect('/vehicles/'.$vehicle->id);
+
+        // Validation errors go back to the real page too.
+        $this->actingAs($user)->withHeader('referer', $postOnly)
+            ->post($postOnly, ['odometer' => 10, '_back' => '/'])
+            ->assertRedirect('/')->assertSessionHasErrors('odometer');
+
+        // Only same-site paths are accepted.
+        $this->actingAs($user)->withHeader('referer', route('vehicles.index'))
+            ->post($postOnly, ['odometer' => 7000, '_back' => '//evil.example/x'])
+            ->assertRedirect(route('vehicles.index'));
+    }
+
+    public function test_vehicle_can_be_deleted_from_its_card_with_everything_it_owns(): void
+    {
+        Storage::fake('public');
+        [$user, $vehicle] = $this->vehicleWithSchedule(10000, ['interval_km' => 5000, 'last_done_km' => 8000]);
+        $this->actingAs($user)->post(route('vehicles.photo', $vehicle), ['photo' => UploadedFile::fake()->image('car.jpg', 800, 600)]);
+        $photo = $vehicle->fresh()->photo_path;
+        $vehicle->recordOdometer(10500);
+        $record = $vehicle->serviceRecords()->create(['title' => 'Oil', 'performed_on' => now()->toDateString(), 'odometer' => 10000]);
+        $receipt = \App\Models\Attachment::storeFor($record, UploadedFile::fake()->image('r.jpg'), 'receipts');
+
+        // The delete button is on the card, the vehicle page and the edit page, behind a confirmation.
+        $this->actingAs($user)->get(route('vehicles.index'))
+            ->assertSee('data-confirm="Delete Perodua Myvi?"', false)->assertSee('confirm-dlg', false);
+        $this->actingAs($user)->get(route('vehicles.show', $vehicle))->assertSee(route('vehicles.destroy', $vehicle), false);
+        $this->actingAs($user)->get(route('vehicles.edit', $vehicle))->assertSee('Delete this vehicle');
+
+        // Nobody else can delete it.
+        $this->actingAs(User::factory()->create())->delete(route('vehicles.destroy', $vehicle))->assertNotFound();
+
+        $this->actingAs($user)->delete(route('vehicles.destroy', $vehicle))
+            ->assertRedirect(route('vehicles.index'))->assertSessionHas('ok');
+
+        $this->assertNull(Vehicle::find($vehicle->id));
+        $this->assertSame(0, \App\Models\ServiceRecord::where('vehicle_id', $vehicle->id)->count());
+        $this->assertSame(0, MaintenanceSchedule::where('vehicle_id', $vehicle->id)->count());
+        $this->assertSame(0, \App\Models\Attachment::whereKey($receipt->id)->count());
+        Storage::disk('public')->assertMissing($photo);
+        Storage::disk('public')->assertMissing($receipt->path);
     }
 }
